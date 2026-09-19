@@ -1,11 +1,35 @@
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
-*.egg-info/
+*$py.class
 .pytest_cache/
+.mypy_cache/
 .ruff_cache/
-.venv/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging
+*.egg-info/
 build/
 dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Experiment outputs and checkpoints
 outputs/
+checkpoints/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*.swo
 .DS_Store
 
