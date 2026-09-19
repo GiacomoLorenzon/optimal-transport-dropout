@@ -1,0 +1,123 @@
+# Optimal Transport Dropout
+
+Optimal Transport Dropout (OTD) learns a transport flow over relaxed dropout
+masks. It can be inserted into a user-defined [JAX](https://github.com/jax-ml/jax)
+and [Flax NNX](https://flax.readthedocs.io/) network without prescribing the
+network architecture or training loop.
+
+This anonymous research release contains the OTD mechanism, its loss functions,
+and one self-contained bimodal regression example.
+
+## Installation
+
+From the repository root:
+
+```bash
+python -m pip install -e .
+```
+
+To run the example and tests:
+
+```bash
+python -m pip install -e ".[example,test]"
+pytest
+```
+
+JAX accelerator support is platform-specific. Follow the
+[JAX installation guide](https://docs.jax.dev/en/latest/installation.html) when
+you need a CUDA or TPU build.
+
+## Use OTD in your own network
+
+```python
+import jax
+import jax.numpy as jnp
+from flax import nnx
+import optimal_transport_dropout as otd
+
+
+class MyNetwork(nnx.Module):
+    def __init__(self, *, rngs: nnx.Rngs):
+        self.linear_1 = nnx.Linear(1, 32, rngs=rngs)
+        self.linear_2 = nnx.Linear(32, 32, rngs=rngs)
+        self.output = nnx.Linear(32, 1, rngs=rngs)
+        self.dropout = otd.TransportedDropout(
+            widths=[32, 32],
+            flow_widths=[16, 16],
+            integration_steps=4,
+            rngs=rngs,
+        )
+
+    def __call__(self, x, *, rng):
+        masks = self.dropout.sample(rng)
+        x = masks.apply(nnx.gelu(self.linear_1(x)), layer=0)
+        x = masks.apply(nnx.gelu(self.linear_2(x)), layer=1)
+        return self.output(x)
+
+
+model = MyNetwork(rngs=nnx.Rngs(params=0))
+x = jnp.linspace(-1, 1, 64).reshape(-1, 1)
+keys = jax.random.split(jax.random.key(1), 16)
+predictions = jax.vmap(lambda key: model(x, rng=key))(keys)
+
+# In a training loss, targets has shape (64, 1) and predictions (16, 64, 1).
+loss, metrics = otd.objective(
+    predictions,
+    targets,
+    dropout=model.dropout,
+    rng=jax.random.key(2),
+    lambda_kin=1e-6,
+    num_kinetic_samples=2,
+)
+```
+
+The objective is simply the Energy Score plus kinetic regularization:
+
+```python
+loss = (
+    otd.energy_score(predictions, targets)
+    + lambda_kin * model.dropout.kinetic_loss(
+        regularization_key, num_samples=2
+    )
+)
+```
+
+Keeping these terms available separately makes it possible to replace the
+Energy Score with another predictive loss while retaining OTD.
+
+The feature dimension must be the last tensor dimension. Each entry of
+`widths` corresponds, in order, to one location where `masks.apply` is called.
+
+## Bimodal experiment
+
+The only bundled experiment is a two-branch cubic regression problem:
+
+```bash
+python examples/bimodal.py
+```
+
+The default run uses the research configuration of 10,000 epochs. For a quick
+end-to-end check:
+
+```bash
+python examples/bimodal.py --epochs 10 --output-dir /tmp/otd-bimodal
+```
+
+The script writes its configuration, final metrics, and sampled predictions to
+the selected output directory. Add `--plot` to also generate a PDF plot (this
+requires Matplotlib):
+
+```bash
+python examples/bimodal.py --plot
+```
+
+## Scope
+
+Version 0.1 targets Flax NNX models and multiplicative feature modulation. The
+API is explicit by design: the user chooses which hidden activations receive a
+transported mask. Euler and Heun integration are supported.
+
+## Citation
+
+Citation information is omitted during anonymous review and will be added after
+the review process.

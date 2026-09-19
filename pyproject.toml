@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "optimal-transport-dropout"
+version = "0.1.0"
+description = "Transported dropout for structured predictive uncertainty in JAX"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = [
+    "flax>=0.12",
+    "jax>=0.8",
+]
+
+[project.optional-dependencies]
+example = ["matplotlib>=3.8", "optax>=0.2"]
+test = ["pytest>=8", "optax>=0.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/optimal_transport_dropout"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
