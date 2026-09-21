@@ -42,7 +42,7 @@ class BimodalMLP(nnx.Module):
             widths=(32, 32),
             flow_widths=(16, 16),
             p=0.5,
-            temperature=0.1,
+            temperature=1.0,
             integration_method="heun",
             integration_steps=4,
             rngs=rngs,
@@ -85,7 +85,7 @@ def train_step(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=10_000)
-    parser.add_argument("--learning-rate", type=float, default=3e-3)
+    parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=4)
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/bimodal"))
     parser.add_argument("--print-every", type=int, default=1_000)
