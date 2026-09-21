@@ -42,7 +42,7 @@ class BimodalMLP(nnx.Module):
             widths=(32, 32),
             flow_widths=(16, 16),
             p=0.5,
-            temperature=1.0,
+            temperature=0.1,
             integration_method="heun",
             integration_steps=4,
             rngs=rngs,
