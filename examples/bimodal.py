@@ -73,7 +73,7 @@ def train_step(
             y,
             dropout=model.dropout,
             rng=kinetic_key,
-            lambda_kin=1e-6,
+            lambda_kin=1e-7,
             num_kinetic_samples=2,
         )
 
@@ -85,7 +85,7 @@ def train_step(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=10_000)
-    parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--learning-rate", type=float, default=5e-4)
     parser.add_argument("--seed", type=int, default=4)
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/bimodal"))
     parser.add_argument("--print-every", type=int, default=1_000)
