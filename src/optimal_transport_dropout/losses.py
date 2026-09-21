@@ -47,20 +47,14 @@ def energy_score(predictions: Array, targets: Array, *, eps: float = 1e-8) -> Ar
     )
     first_term = jnp.mean(sample_target_distance, axis=1)
 
-    pairwise_difference = (
-        predictions[:, :, None, :] - predictions[:, None, :, :]
-    )
-    pairwise_distance = jnp.sqrt(
-        jnp.sum(pairwise_difference**2, axis=-1) + epsilon
-    )
+    pairwise_difference = predictions[:, :, None, :] - predictions[:, None, :, :]
+    pairwise_distance = jnp.sqrt(jnp.sum(pairwise_difference**2, axis=-1) + epsilon)
     diagonal = jnp.diagonal(pairwise_distance, axis1=1, axis2=2)
     off_diagonal_sum = jnp.sum(pairwise_distance, axis=(1, 2)) - jnp.sum(
         diagonal, axis=1
     )
     denominator = max(num_samples * (num_samples - 1), 1)
-    second_term = jnp.where(
-        num_samples > 1, off_diagonal_sum / denominator, 0.0
-    )
+    second_term = jnp.where(num_samples > 1, off_diagonal_sum / denominator, 0.0)
     return jnp.mean(first_term - 0.5 * second_term)
 
 
@@ -82,4 +76,3 @@ def objective(
         "energy_score": score,
         "kinetic_action": action,
     }
-

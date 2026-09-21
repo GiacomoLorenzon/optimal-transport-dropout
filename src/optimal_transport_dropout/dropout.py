@@ -130,9 +130,7 @@ class TransportedDropout(nnx.Module):
         eps = jnp.asarray(1e-6, dtype=uniform.dtype)
         uniform = jnp.clip(uniform, eps, 1.0 - eps)
         base_logit = jnp.log(self.p) - jnp.log1p(-self.p)
-        return (
-            base_logit + jnp.log(uniform) - jnp.log1p(-uniform)
-        ) / self.temperature
+        return (base_logit + jnp.log(uniform) - jnp.log1p(-uniform)) / self.temperature
 
     def velocity(self, time: Array | float, logits: Array) -> Array:
         """Evaluate the learned logit-space velocity field."""
@@ -140,7 +138,9 @@ class TransportedDropout(nnx.Module):
         time_array = jnp.asarray(time, dtype=masks.dtype).reshape(1)
         return self.velocity_network(jnp.concatenate((masks, time_array), axis=-1))
 
-    def _integrate(self, initial_logits: Array, *, with_action: bool) -> tuple[Array, Array]:
+    def _integrate(
+        self, initial_logits: Array, *, with_action: bool
+    ) -> tuple[Array, Array]:
         dt = 1.0 / self.integration_steps
 
         def step(logits: Array, index: Array) -> tuple[Array, Array]:
@@ -158,8 +158,10 @@ class TransportedDropout(nnx.Module):
                 mask_2 = jax.nn.sigmoid(predicted_logits)
                 mask_velocity_2 = mask_2 * (1.0 - mask_2) * velocity_2
                 next_logits = logits + 0.5 * dt * (velocity_1 + velocity_2)
-                action = 0.25 * dt * (
-                    jnp.sum(mask_velocity_1**2) + jnp.sum(mask_velocity_2**2)
+                action = (
+                    0.25
+                    * dt
+                    * (jnp.sum(mask_velocity_1**2) + jnp.sum(mask_velocity_2**2))
                 )
             return next_logits, action if with_action else jnp.asarray(0.0)
 
