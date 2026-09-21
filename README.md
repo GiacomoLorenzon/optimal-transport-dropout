@@ -103,9 +103,10 @@ end-to-end check:
 python examples/bimodal.py --epochs 10 --output-dir /tmp/otd-bimodal
 ```
 
-The script writes its configuration, final metrics, and sampled predictions to
-the selected output directory. Add `--plot` to also generate a PDF plot (this
-requires Matplotlib):
+The script writes its configuration, final metrics, complete training history,
+and sampled predictions to the selected output directory. Add `--plot` to also
+generate the predictive-sample plot and a log-log plot of the training and
+validation Energy Scores (this requires Matplotlib):
 
 ```bash
 python examples/bimodal.py --plot

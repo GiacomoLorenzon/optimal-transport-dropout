@@ -73,13 +73,24 @@ def train_step(
             y,
             dropout=model.dropout,
             rng=kinetic_key,
-            lambda_kin=1e-7,
+            lambda_kin=1e-5,
             num_kinetic_samples=2,
         )
 
     (_, metrics), gradients = nnx.value_and_grad(loss_fn, has_aux=True)(model)
     optimizer.update(model, gradients)
     return metrics
+
+
+@nnx.jit
+def evaluate(
+    model: BimodalMLP,
+    x: jax.Array,
+    y: jax.Array,
+    prediction_keys: jax.Array,
+) -> jax.Array:
+    predictions = jax.vmap(lambda key: model(x, rng=key))(prediction_keys)
+    return otd.energy_score(predictions, y)
 
 
 def parse_args() -> argparse.Namespace:
@@ -102,6 +113,9 @@ def main() -> None:
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     x, y = bimodal_dataset(rng=jax.random.key(3))
+    x_validation, y_validation = bimodal_dataset(
+        num_points=128, rng=jax.random.key(6)
+    )
     model = BimodalMLP(rngs=nnx.Rngs(params=2))
     optimizer = nnx.Optimizer(
         model,
@@ -110,18 +124,34 @@ def main() -> None:
     )
 
     training_key = jax.random.key(args.seed)
+    validation_keys = jax.random.split(jax.random.key(args.seed + 2), 16)
+    epochs = []
+    objective_history = []
+    training_loss_history = []
+    validation_loss_history = []
+    kinetic_action_history = []
     metrics = None
+    validation_loss = None
     for epoch in range(1, args.epochs + 1):
         training_key, step_key = jax.random.split(training_key)
         metrics = train_step(model, optimizer, x, y, step_key)
+        validation_loss = evaluate(
+            model, x_validation, y_validation, validation_keys
+        )
+        epochs.append(epoch)
+        objective_history.append(float(metrics["loss"]))
+        training_loss_history.append(float(metrics["energy_score"]))
+        validation_loss_history.append(float(validation_loss))
+        kinetic_action_history.append(float(metrics["kinetic_action"]))
         if epoch == 1 or epoch % args.print_every == 0 or epoch == args.epochs:
             print(
                 f"epoch={epoch:5d} loss={float(metrics['loss']):.6f} "
-                f"energy_score={float(metrics['energy_score']):.6f} "
+                f"train_es={float(metrics['energy_score']):.6f} "
+                f"validation_es={float(validation_loss):.6f} "
                 f"kinetic_action={float(metrics['kinetic_action']):.6f}"
             )
 
-    assert metrics is not None
+    assert metrics is not None and validation_loss is not None
     x_plot = jnp.linspace(-1.1, 1.1, 300).reshape(-1, 1)
     sample_keys = jax.random.split(jax.random.key(args.seed + 1), 128)
     predictions = jax.vmap(lambda key: model(x_plot, rng=key))(sample_keys)
@@ -132,11 +162,21 @@ def main() -> None:
         x_plot=np.asarray(x_plot),
         predictions=np.asarray(predictions),
     )
+    np.savez(
+        args.output_dir / "training_history.npz",
+        epoch=np.asarray(epochs),
+        objective=np.asarray(objective_history),
+        training_loss=np.asarray(training_loss_history),
+        validation_loss=np.asarray(validation_loss_history),
+        kinetic_action=np.asarray(kinetic_action_history),
+    )
 
     result = {
         "epochs": args.epochs,
         "learning_rate": args.learning_rate,
+        "lambda_kin": 1e-5,
         "seed": args.seed,
+        "validation_energy_score": float(validation_loss),
         **{name: float(value) for name, value in metrics.items()},
     }
     (args.output_dir / "metrics.json").write_text(
@@ -153,6 +193,23 @@ def main() -> None:
         plt.ylabel("y")
         plt.tight_layout()
         plt.savefig(args.output_dir / "predictions.pdf")
+        plt.close()
+
+        plt.loglog(
+            epochs,
+            training_loss_history,
+            label="Training Energy Score",
+        )
+        plt.loglog(
+            epochs,
+            validation_loss_history,
+            label="Validation Energy Score",
+        )
+        plt.xlabel("Epoch")
+        plt.ylabel("Loss")
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig(args.output_dir / "losses.pdf")
         plt.close()
 
 
