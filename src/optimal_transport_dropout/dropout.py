@@ -84,13 +84,13 @@ class TransportedDropout(nnx.Module):
 
     def __init__(
         self,
-        widths: Sequence[int],
+        widths: Sequence[int] = (32, 32),
         *,
-        flow_widths: Sequence[int] = (32, 32),
+        flow_widths: Sequence[int] = (16, 16),
         p: float = 0.5,
-        temperature: float = 0.25,
-        integration_steps: int = 30,
-        integration_method: IntegrationMethod = "heun",
+        temperature: float = 1.0,
+        integration_steps: int = 4,
+        integration_method: IntegrationMethod = "euler",
         activation: Callable[[Array], Array] = nnx.gelu,
         rngs: nnx.Rngs,
         dtype: jax.typing.DTypeLike = jnp.float32,
@@ -189,4 +189,3 @@ class TransportedDropout(nnx.Module):
                 keys
             )
         )
-

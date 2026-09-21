@@ -1,4 +1,4 @@
-"""Self-contained bimodal regression experiment using OTD."""
+"""Bimodal regression experiment using OTD."""
 
 import argparse
 import json
@@ -16,20 +16,16 @@ import optimal_transport_dropout as otd
 def bimodal_dataset(
     *,
     num_points: int = 32,
-    noise: float = 0.0,
     split_width: float = 12.0,
     split_amplitude: float = 0.15,
-    rng: jax.Array,
 ) -> tuple[jax.Array, jax.Array]:
     x = jnp.linspace(-1.0, 1.0, num_points)
     baseline = x**3
     separation = split_amplitude * jnp.exp(-split_width * x**2)
     inputs = jnp.concatenate((x, x)).reshape(-1, 1)
-    targets = jnp.concatenate(
-        (baseline - separation, baseline + separation)
-    ).reshape(-1, 1)
-    if noise > 0.0:
-        targets = targets + noise * jax.random.normal(rng, targets.shape)
+    targets = jnp.concatenate((baseline - separation, baseline + separation)).reshape(
+        -1, 1
+    )
     return inputs, jnp.tanh(targets)
 
 
@@ -38,18 +34,10 @@ class BimodalMLP(nnx.Module):
         self.hidden_1 = nnx.Linear(1, 32, rngs=rngs)
         self.hidden_2 = nnx.Linear(32, 32, rngs=rngs)
         self.output = nnx.Linear(32, 1, rngs=rngs)
-        self.dropout = otd.TransportedDropout(
-            widths=(32, 32),
-            flow_widths=(16, 16),
-            p=0.5,
-            temperature=1.0,
-            integration_method="heun",
-            integration_steps=4,
-            rngs=rngs,
-        )
+        self.OTdropout = otd.TransportedDropout(rngs=rngs)
 
     def __call__(self, x: jax.Array, *, rng: jax.Array) -> jax.Array:
-        masks = self.dropout.sample(rng)
+        masks = self.OTdropout.sample(rng)
         x = masks.apply(nnx.gelu(self.hidden_1(x)), layer=0)
         x = masks.apply(nnx.gelu(self.hidden_2(x)), layer=1)
         return self.output(x)
@@ -71,9 +59,9 @@ def train_step(
         return otd.objective(
             predictions,
             y,
-            dropout=model.dropout,
+            dropout=model.OTdropout,
             rng=kinetic_key,
-            lambda_kin=1e-5,
+            lambda_kin=1e-6,
             num_kinetic_samples=2,
         )
 
@@ -95,11 +83,11 @@ def evaluate(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--epochs", type=int, default=10_000)
-    parser.add_argument("--learning-rate", type=float, default=5e-4)
-    parser.add_argument("--seed", type=int, default=4)
+    parser.add_argument("--epochs", type=int, default=20_000)
+    parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/bimodal"))
-    parser.add_argument("--print-every", type=int, default=1_000)
+    parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--print-every", type=int, default=100)
     parser.add_argument(
         "--plot", action="store_true", help="Save a PDF plot (requires matplotlib)."
     )
@@ -112,10 +100,8 @@ def main() -> None:
         raise ValueError("--epochs must be positive.")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    x, y = bimodal_dataset(rng=jax.random.key(3))
-    x_validation, y_validation = bimodal_dataset(
-        num_points=128, rng=jax.random.key(6)
-    )
+    x, y = bimodal_dataset()
+    x_validation, y_validation = bimodal_dataset(num_points=128)
     model = BimodalMLP(rngs=nnx.Rngs(params=2))
     optimizer = nnx.Optimizer(
         model,
@@ -135,9 +121,7 @@ def main() -> None:
     for epoch in range(1, args.epochs + 1):
         training_key, step_key = jax.random.split(training_key)
         metrics = train_step(model, optimizer, x, y, step_key)
-        validation_loss = evaluate(
-            model, x_validation, y_validation, validation_keys
-        )
+        validation_loss = evaluate(model, x_validation, y_validation, validation_keys)
         epochs.append(epoch)
         objective_history.append(float(metrics["loss"]))
         training_loss_history.append(float(metrics["energy_score"]))
@@ -174,7 +158,7 @@ def main() -> None:
     result = {
         "epochs": args.epochs,
         "learning_rate": args.learning_rate,
-        "lambda_kin": 1e-5,
+        "lambda_kin": 1e-6,
         "seed": args.seed,
         "validation_energy_score": float(validation_loss),
         **{name: float(value) for name, value in metrics.items()},
@@ -188,7 +172,7 @@ def main() -> None:
 
         prediction_array = np.asarray(predictions).squeeze(-1)
         plt.scatter(np.asarray(x), np.asarray(y), s=18, color="black", label="data")
-        plt.plot(np.asarray(x_plot), prediction_array.T, alpha=0.05, color="tab:blue")
+        plt.plot(np.asarray(x_plot), prediction_array.T, alpha=0.05, color="royalblue")
         plt.xlabel("x")
         plt.ylabel("y")
         plt.tight_layout()

@@ -5,8 +5,11 @@ masks. It can be inserted into a user-defined [JAX](https://github.com/jax-ml/ja
 and [Flax NNX](https://flax.readthedocs.io/) network without prescribing the
 network architecture or training loop.
 
-This anonymous research release contains the OTD mechanism, its loss functions,
+This research release contains the OTD mechanism, its loss functions,
 and one self-contained bimodal regression example.
+
+The code refers to the paper "OPTIMAL TRANSPORT DROPOUT FOR STRUCTURED
+PREDICTIVE UNCERTAINTY".
 
 ## Installation
 
@@ -41,12 +44,7 @@ class MyNetwork(nnx.Module):
         self.linear_1 = nnx.Linear(1, 32, rngs=rngs)
         self.linear_2 = nnx.Linear(32, 32, rngs=rngs)
         self.output = nnx.Linear(32, 1, rngs=rngs)
-        self.dropout = otd.TransportedDropout(
-            widths=[32, 32],
-            flow_widths=[16, 16],
-            integration_steps=4,
-            rngs=rngs,
-        )
+        self.dropout = otd.TransportedDropout(rngs=rngs)
 
     def __call__(self, x, *, rng):
         masks = self.dropout.sample(rng)
@@ -96,8 +94,32 @@ The only bundled experiment is a two-branch cubic regression problem:
 python examples/bimodal.py
 ```
 
-The default run uses the research configuration of 10,000 epochs. For a quick
-end-to-end check:
+The default experiment uses the following configuration:
+
+- 20,000 epochs with AdamW, a learning rate of `1e-3`, and weight decay
+  `1e-6`;
+- random seed `1` and progress output every 100 epochs;
+- two 32-unit hidden layers;
+- `TransportedDropout` with widths `(32, 32)`, flow widths `(16, 16)`, dropout
+  probability `0.5`, temperature `1.0`, four Euler integration steps, and GELU
+  activations;
+- 16 predictive samples per training and validation step;
+- kinetic regularization weight `1e-6`, estimated from two samples;
+- 32 training points per branch and 128 validation points per branch;
+- 128 final predictive samples evaluated on 300 points in `[-1.1, 1.1]`.
+
+The configurable command-line defaults are equivalent to:
+
+```bash
+python examples/bimodal.py \
+  --epochs 20000 \
+  --learning-rate 1e-3 \
+  --seed 1 \
+  --print-every 100 \
+  --output-dir outputs/bimodal
+```
+
+For a quick end-to-end check:
 
 ```bash
 python examples/bimodal.py --epochs 10 --output-dir /tmp/otd-bimodal
@@ -111,12 +133,6 @@ validation Energy Scores (this requires Matplotlib):
 ```bash
 python examples/bimodal.py --plot
 ```
-
-## Scope
-
-Version 0.1 targets Flax NNX models and multiplicative feature modulation. The
-API is explicit by design: the user chooses which hidden activations receive a
-transported mask. Euler and Heun integration are supported.
 
 ## Citation
 
