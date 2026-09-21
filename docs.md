@@ -236,9 +236,9 @@ and `objective`.
 
 ```python
 TransportedDropout(
-    widths=(32, 32),
+    widths,
     *,
-    flow_widths=(16, 16),
+    flow_widths,
     p=0.5,
     temperature=1.0,
     integration_steps=4,
@@ -249,8 +249,8 @@ TransportedDropout(
 )
 ```
 
-- `widths`: feature width at each modulation point; the sum is $d_z$.
-- `flow_widths`: hidden widths of the MLP parametrising $v_\psi$.
+- `widths` (required): feature width at each modulation point; the sum is $d_z$.
+- `flow_widths` (required): hidden widths of the MLP parametrising $v_\psi$.
 - `p`: relaxed Bernoulli probability in ((0,1)).
 - `temperature`: Concrete temperature $\tau>0$.
 - `integration_steps`: positive number of uniform steps on ([0,1]).
@@ -343,7 +343,9 @@ class Model(nnx.Module):
         self.hidden_1 = nnx.Linear(1, 32, rngs=rngs)
         self.hidden_2 = nnx.Linear(32, 32, rngs=rngs)
         self.output = nnx.Linear(32, 1, rngs=rngs)
-        self.dropout = otd.TransportedDropout(rngs=rngs)
+        self.dropout = otd.TransportedDropout(
+            widths=(32, 32), flow_widths=(16, 16), rngs=rngs
+        )
 
     def __call__(self, x, *, rng):
         masks = self.dropout.sample(rng)

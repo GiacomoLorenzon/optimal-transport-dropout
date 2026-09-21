@@ -84,9 +84,9 @@ class TransportedDropout(nnx.Module):
 
     def __init__(
         self,
-        widths: Sequence[int] = (32, 32),
+        widths: Sequence[int],
         *,
-        flow_widths: Sequence[int] = (16, 16),
+        flow_widths: Sequence[int],
         p: float = 0.5,
         temperature: float = 1.0,
         integration_steps: int = 4,

@@ -16,13 +16,23 @@ def make_dropout(method="heun"):
     )
 
 
-def test_bimodal_configuration_is_the_default():
-    dropout = otd.TransportedDropout(rngs=nnx.Rngs(params=0))
+def test_numerical_defaults():
+    dropout = otd.TransportedDropout(
+        widths=(32, 32), flow_widths=(16, 16), rngs=nnx.Rngs(params=0)
+    )
 
     assert dropout.widths == (32, 32)
     assert dropout.temperature == 1.0
     assert dropout.integration_steps == 4
     assert dropout.integration_method == "euler"
+
+
+def test_structural_widths_are_required():
+    with pytest.raises(TypeError):
+        otd.TransportedDropout(rngs=nnx.Rngs(params=0))
+
+    with pytest.raises(TypeError):
+        otd.TransportedDropout(widths=(3,), rngs=nnx.Rngs(params=0))
 
 
 @pytest.mark.parametrize("method", ["euler", "heun"])
@@ -65,4 +75,6 @@ def test_kinetic_loss_is_scalar_and_nonnegative():
 )
 def test_invalid_configuration_is_rejected(kwargs):
     with pytest.raises(ValueError):
-        otd.TransportedDropout(rngs=nnx.Rngs(params=0), **kwargs)
+        otd.TransportedDropout(
+            flow_widths=(8,), rngs=nnx.Rngs(params=0), **kwargs
+        )

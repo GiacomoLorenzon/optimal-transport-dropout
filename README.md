@@ -44,7 +44,9 @@ class MyNetwork(nnx.Module):
         self.linear_1 = nnx.Linear(1, 32, rngs=rngs)
         self.linear_2 = nnx.Linear(32, 32, rngs=rngs)
         self.output = nnx.Linear(32, 1, rngs=rngs)
-        self.dropout = otd.TransportedDropout(rngs=rngs)
+        self.dropout = otd.TransportedDropout(
+            widths=(32, 32), flow_widths=(16, 16), rngs=rngs
+        )
 
     def __call__(self, x, *, rng):
         masks = self.dropout.sample(rng)
@@ -83,8 +85,12 @@ loss = (
 Keeping these terms available separately makes it possible to replace the
 Energy Score with another predictive loss while retaining OTD.
 
-The feature dimension must be the last tensor dimension. Each entry of
-`widths` corresponds, in order, to one location where `masks.apply` is called.
+The `widths` argument specifies the number of activation features masked at
+each `masks.apply` call, in `layer` order. In this example, `widths=(32, 32)`
+because both hidden-layer outputs contain 32 features. The feature dimension
+must be the last tensor dimension. The required `flow_widths` argument defines
+the hidden-layer widths of the velocity-field MLP; `(16, 16)` gives it two
+hidden layers of 16 units each.
 
 ## Bimodal experiment
 

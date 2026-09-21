@@ -34,7 +34,9 @@ class BimodalMLP(nnx.Module):
         self.hidden_1 = nnx.Linear(1, 32, rngs=rngs)
         self.hidden_2 = nnx.Linear(32, 32, rngs=rngs)
         self.output = nnx.Linear(32, 1, rngs=rngs)
-        self.OTdropout = otd.TransportedDropout(rngs=rngs)
+        self.OTdropout = otd.TransportedDropout(
+            widths=(32, 32), flow_widths=(16, 16), rngs=rngs
+        )
 
     def __call__(self, x: jax.Array, *, rng: jax.Array) -> jax.Array:
         masks = self.OTdropout.sample(rng)
