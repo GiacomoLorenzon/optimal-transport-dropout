@@ -23,12 +23,24 @@ To run the example and tests:
 
 ```bash
 python -m pip install -e ".[example,test]"
-pytest
+python -m pytest
 ```
 
-JAX accelerator support is platform-specific. Follow the
-[JAX installation guide](https://docs.jax.dev/en/latest/installation.html) when
-you need a CUDA or TPU build.
+The supported dependency range is tested in CI on Python 3.11--3.13 and on
+Linux, macOS, and Windows. To reproduce the exact CPU-only environment used by
+the test suite:
+
+```bash
+python -m pip install -c constraints/tested-cpu.txt -e ".[example,test]"
+python -m pytest
+```
+
+The constraints file pins the CPU build of `jaxlib` and must not be used for
+accelerator installations. JAX accelerator support is platform-specific: first
+install the appropriate CUDA or TPU build from the
+[JAX installation guide](https://docs.jax.dev/en/latest/installation.html), then
+install this package normally. The package intentionally depends on `jax`, not
+directly on `jaxlib`, so it does not override the selected accelerator build.
 
 ## Use OTD in your own network
 

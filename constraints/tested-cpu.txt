@@ -1,0 +1,8 @@
+# Exact CPU dependency set used to reproduce the test environment.
+#
+# Do not use this file for CUDA or TPU installations: install the appropriate
+# JAX build first, following https://docs.jax.dev/en/latest/installation.html.
+flax==0.12.0
+jax==0.8.0
+jaxlib==0.8.0
+
