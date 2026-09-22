@@ -74,6 +74,9 @@ class TransportedDropout(nnx.Module):
 
     Args:
         widths: Feature width at each location where a mask will be applied.
+        latent_dim: Dimension of the transported latent state. Defaults to the
+            total number of masked neurons. When different, a learned linear
+            lifting maps the transported latent logits to mask logits.
         flow_widths: Hidden widths of the velocity-field MLP.
         p: Bernoulli probability of the initial Concrete distribution.
         temperature: Temperature of the Concrete relaxation.
@@ -87,6 +90,7 @@ class TransportedDropout(nnx.Module):
         widths: Sequence[int],
         *,
         flow_widths: Sequence[int],
+        latent_dim: int | None = None,
         p: float = 0.5,
         temperature: float = 1.0,
         integration_steps: int = 4,
@@ -113,20 +117,36 @@ class TransportedDropout(nnx.Module):
 
         self.widths = widths
         self.mask_dim = sum(widths)
+        self.latent_dim = self.mask_dim if latent_dim is None else int(latent_dim)
+        if self.latent_dim <= 0:
+            raise ValueError("latent_dim must be positive.")
         self.p = float(p)
         self.temperature = float(temperature)
         self.integration_steps = int(integration_steps)
         self.integration_method = method
         self.velocity_network = _VelocityNetwork(
-            (self.mask_dim + 1, *flow_widths, self.mask_dim),
+            (self.latent_dim + 1, *flow_widths, self.latent_dim),
             activation=activation,
             rngs=rngs,
             dtype=dtype,
         )
+        self.lifting = (
+            nnx.Linear(
+                self.latent_dim,
+                self.mask_dim,
+                kernel_init=nnx.initializers.lecun_normal(),
+                bias_init=nnx.initializers.zeros_init(),
+                dtype=dtype,
+                param_dtype=dtype,
+                rngs=rngs,
+            )
+            if self.latent_dim != self.mask_dim
+            else None
+        )
 
     def sample_initial_logits(self, rng: Array) -> Array:
         """Draw one logit-space sample from the Concrete distribution."""
-        uniform = jax.random.uniform(rng, (self.mask_dim,), minval=0.0, maxval=1.0)
+        uniform = jax.random.uniform(rng, (self.latent_dim,), minval=0.0, maxval=1.0)
         eps = jnp.asarray(1e-6, dtype=uniform.dtype)
         uniform = jnp.clip(uniform, eps, 1.0 - eps)
         base_logit = jnp.log(self.p) - jnp.log1p(-self.p)
@@ -168,7 +188,8 @@ class TransportedDropout(nnx.Module):
         final_logits, action_terms = jax.lax.scan(
             step, initial_logits, jnp.arange(self.integration_steps)
         )
-        final_masks = jnp.clip(jax.nn.sigmoid(final_logits), 1e-6, 1.0 - 1e-6)
+        mask_logits = final_logits if self.lifting is None else self.lifting(final_logits)
+        final_masks = jnp.clip(jax.nn.sigmoid(mask_logits), 1e-6, 1.0 - 1e-6)
         return final_masks, jnp.sum(action_terms)
 
     def sample(self, rng: Array) -> TransportedMasks:

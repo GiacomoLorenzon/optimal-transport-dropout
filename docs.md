@@ -239,6 +239,7 @@ TransportedDropout(
     widths,
     *,
     flow_widths,
+    latent_dim=None,
     p=0.5,
     temperature=1.0,
     integration_steps=4,
@@ -251,6 +252,8 @@ TransportedDropout(
 
 - `widths` (required): feature width at each modulation point; the sum is $d_z$.
 - `flow_widths` (required): hidden widths of the MLP parametrising $v_\psi$.
+- `latent_dim`: transported state dimension. It defaults to `sum(widths)`; when
+  different, a learned linear map lifts the final latent logits to mask logits.
 - `p`: relaxed Bernoulli probability in ((0,1)).
 - `temperature`: Concrete temperature $\tau>0$.
 - `integration_steps`: positive number of uniform steps on ([0,1]).
@@ -259,16 +262,16 @@ TransportedDropout(
 - `rngs`: Flax NNX stream used for initialisation.
 - `dtype`: numerical type used by linear layers.
 
-Principal attributes are `widths`, `mask_dim`, `p`, `temperature`,
+Principal attributes are `widths`, `mask_dim`, `latent_dim`, `p`, `temperature`,
 `integration_steps`, `integration_method`, and `velocity_network`.
 
 #### `sample_initial_logits(rng)`
 
-Samples $m_0\in\mathbb R^{d_z}$ and returns shape `(mask_dim,)`.
+Samples the initial latent logits and returns shape `(latent_dim,)`.
 
 #### `velocity(time, logits)`
 
-Evaluates $v_\psi(t,\sigma(m))$ for logits of shape `(mask_dim,)`.
+Evaluates $v_\psi(t,\sigma(m))$ for logits of shape `(latent_dim,)`.
 
 #### `sample(rng)`
 
@@ -401,7 +404,8 @@ upper = jnp.quantile(samples, 0.975, axis=0)
 ## 11. Practical constraints
 
 - Features must occupy the final tensor dimension.
-- Transport dimension $d_z$ is tied to the sum of modulated widths.
+- By default the transport dimension is the sum of modulated widths; setting
+  `latent_dim` decouples them through a learned linear lifting.
 - The velocity field is not conditioned directly on $x$; input dependence
   arises through $G_\theta$.
 - Energy Score uses Euclidean distance on the flattened event and costs

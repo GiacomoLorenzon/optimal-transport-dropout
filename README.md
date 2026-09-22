@@ -90,7 +90,10 @@ each `masks.apply` call, in `layer` order. In this example, `widths=(32, 32)`
 because both hidden-layer outputs contain 32 features. The feature dimension
 must be the last tensor dimension. The required `flow_widths` argument defines
 the hidden-layer widths of the velocity-field MLP; `(16, 16)` gives it two
-hidden layers of 16 units each.
+hidden layers of 16 units each. By default the transported latent dimension is
+`sum(widths)`. Passing, for example, `latent_dim=16` transports a 16-dimensional
+state and learns a linear lifting from its final logits to the neuron-mask
+logits.
 
 ## Bimodal experiment
 

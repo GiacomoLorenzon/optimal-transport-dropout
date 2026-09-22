@@ -22,6 +22,8 @@ def test_numerical_defaults():
     )
 
     assert dropout.widths == (32, 32)
+    assert dropout.latent_dim == dropout.mask_dim == 64
+    assert dropout.lifting is None
     assert dropout.temperature == 1.0
     assert dropout.integration_steps == 4
     assert dropout.integration_method == "euler"
@@ -56,6 +58,21 @@ def test_masks_are_applied_per_layer():
         masks.apply(jnp.ones((4, 4)), layer=0)
 
 
+def test_different_latent_dimension_is_lifted_to_mask_dimension():
+    dropout = otd.TransportedDropout(
+        widths=(3, 2),
+        latent_dim=2,
+        flow_widths=(8,),
+        rngs=nnx.Rngs(params=0),
+    )
+
+    assert dropout.latent_dim == 2
+    assert dropout.mask_dim == 5
+    assert dropout.lifting is not None
+    assert dropout.sample_initial_logits(jax.random.key(0)).shape == (2,)
+    assert dropout.sample(jax.random.key(1)).values.shape == (5,)
+
+
 def test_kinetic_loss_is_scalar_and_nonnegative():
     loss = make_dropout().kinetic_loss(jax.random.key(2), num_samples=3)
     assert loss.shape == ()
@@ -71,6 +88,7 @@ def test_kinetic_loss_is_scalar_and_nonnegative():
         {"widths": (3,), "temperature": 0.0},
         {"widths": (3,), "integration_steps": 0},
         {"widths": (3,), "integration_method": "rk4"},
+        {"widths": (3,), "latent_dim": 0},
     ],
 )
 def test_invalid_configuration_is_rejected(kwargs):
