@@ -8,8 +8,8 @@ network architecture or training loop.
 This research release contains the OTD mechanism, its loss functions,
 and one self-contained bimodal regression example.
 
-The code refers to the paper "OPTIMAL TRANSPORT DROPOUT FOR STRUCTURED
-PREDICTIVE UNCERTAINTY".
+The code refers to the paper *Optimal Transport Dropout
+for Structured Predictive Uncertainty*.
 
 ## Installation
 
