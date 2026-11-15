@@ -3,7 +3,7 @@ import jax.numpy as jnp
 import pytest
 from flax import nnx
 
-import optimal_transport_dropout as otd
+import optimal_transport_dropout.jax as otd
 
 
 def make_dropout(method="heun"):

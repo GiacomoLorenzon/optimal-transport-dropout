@@ -70,6 +70,6 @@ jobs:
       - name: Check distribution metadata
         run: python -m twine check dist/*
       - name: Install the wheel and test dependencies
-        run: python -m pip install -c constraints/tested-cpu.txt dist/*.whl pytest optax
+        run: python -m pip install -c constraints/tested-cpu.txt dist/*.whl pytest optax flax jax torch
       - name: Run tests against the installed wheel
         run: python -m pytest

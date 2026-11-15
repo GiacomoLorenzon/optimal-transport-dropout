@@ -1,9 +1,10 @@
 # Optimal Transport Dropout
 
 Optimal Transport Dropout (OTD) learns a transport flow over relaxed dropout
-masks. It can be inserted into a user-defined [JAX](https://github.com/jax-ml/jax)
-and [Flax NNX](https://flax.readthedocs.io/) network without prescribing the
-network architecture or training loop.
+masks. It provides native, independent backends for
+[JAX/Flax NNX](https://flax.readthedocs.io/) and
+[PyTorch](https://pytorch.org/) without prescribing the network architecture or
+training loop.
 
 This research release contains the OTD mechanism, its loss functions,
 and one self-contained bimodal regression example.
@@ -15,14 +16,18 @@ for Structured Predictive Uncertainty*.
 
 From the repository root:
 
+Choose one or both backends:
+
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[jax]"
+python -m pip install -e ".[torch]"
+python -m pip install -e ".[jax,torch]"
 ```
 
 To run the example and tests:
 
 ```bash
-python -m pip install -e ".[example,test]"
+python -m pip install -e ".[test]"
 python -m pytest
 ```
 
@@ -48,7 +53,7 @@ directly on `jaxlib`, so it does not override the selected accelerator build.
 import jax
 import jax.numpy as jnp
 from flax import nnx
-import optimal_transport_dropout as otd
+import optimal_transport_dropout.jax as otd
 
 
 class MyNetwork(nnx.Module):
@@ -96,6 +101,52 @@ loss = (
 
 Keeping these terms available separately makes it possible to replace the
 Energy Score with another predictive loss while retaining OTD.
+
+## PyTorch backend
+
+The PyTorch backend has the same model and loss API, with native generators and
+autograd semantics:
+
+```python
+import torch
+from torch import nn
+import optimal_transport_dropout.torch as otd
+
+
+class MyNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.linear_1 = nn.Linear(1, 32)
+        self.linear_2 = nn.Linear(32, 32)
+        self.output = nn.Linear(32, 1)
+        self.dropout = otd.TransportedDropout(
+            widths=(32, 32), flow_widths=(16, 16)
+        )
+
+    def forward(self, x, *, generator=None):
+        masks = self.dropout.sample(generator)
+        x = masks.apply(torch.nn.functional.gelu(self.linear_1(x)), layer=0)
+        x = masks.apply(torch.nn.functional.gelu(self.linear_2(x)), layer=1)
+        return self.output(x)
+
+
+model = MyNetwork()
+x = torch.linspace(-1, 1, 64).reshape(-1, 1)
+generator = torch.Generator().manual_seed(1)
+predictions = torch.stack([model(x, generator=generator) for _ in range(16)])
+loss, metrics = otd.objective(
+    predictions,
+    targets,
+    dropout=model.dropout,
+    generator=generator,
+    lambda_kin=1e-6,
+    num_kinetic_samples=2,
+)
+loss.backward()
+```
+
+Imports always name the backend explicitly. The package root deliberately
+exports no model or loss symbols and imports neither framework.
 
 The `widths` argument specifies the number of activation features masked at
 each `masks.apply` call, in `layer` order. In this example, `widths=(32, 32)`

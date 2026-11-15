@@ -10,7 +10,7 @@ import numpy as np
 import optax
 from flax import nnx
 
-import optimal_transport_dropout as otd
+import optimal_transport_dropout.jax as otd
 
 
 def bimodal_dataset(

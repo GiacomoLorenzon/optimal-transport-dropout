@@ -229,8 +229,18 @@ regularisation may reduce expressiveness.
 
 ## 8. Public API
 
-The package exports `TransportedDropout`, `TransportedMasks`, `energy_score`,
-and `objective`.
+Each backend exports `TransportedDropout`, `TransportedMasks`, `energy_score`,
+and `objective` from an explicit namespace:
+
+```python
+import optimal_transport_dropout.jax as otd
+# or
+import optimal_transport_dropout.torch as otd
+```
+
+The mathematical semantics and tensor shapes are shared. Randomness follows
+the native framework: JAX methods accept a PRNG key through `rng`; PyTorch
+methods accept an optional `torch.Generator` through `generator`.
 
 ### `TransportedDropout`
 
@@ -338,7 +348,7 @@ import jax
 import jax.numpy as jnp
 import optax
 from flax import nnx
-import optimal_transport_dropout as otd
+import optimal_transport_dropout.jax as otd
 
 
 class Model(nnx.Module):

@@ -1,14 +1,8 @@
-"""Public API for optimal-transport-dropout."""
+"""Optimal Transport Dropout with explicit JAX and PyTorch backends."""
 
-from .dropout import TransportedDropout, TransportedMasks
-from .losses import energy_score, objective
-
-__all__ = [
-    "TransportedDropout",
-    "TransportedMasks",
-    "energy_score",
-    "objective",
-]
+# Backends are intentionally not imported here. Importing the package must not
+# require either optional framework, and the public API always names a backend.
+__all__: list[str] = []
 
 __version__ = "0.1.0"
 

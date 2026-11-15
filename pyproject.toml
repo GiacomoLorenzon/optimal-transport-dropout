@@ -9,14 +9,27 @@ description = "Transported dropout for structured predictive uncertainty in JAX"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
-dependencies = [
+dependencies = []
+
+[project.optional-dependencies]
+jax = [
     "flax==0.12.0",
     "jax>=0.8.0,<0.9",
 ]
-
-[project.optional-dependencies]
-example = ["matplotlib>=3.8", "optax>=0.2"]
-test = ["pytest>=8", "optax>=0.2"]
+torch = ["torch>=2.7"]
+example = [
+    "flax==0.12.0",
+    "jax>=0.8.0,<0.9",
+    "matplotlib>=3.8",
+    "optax>=0.2",
+]
+test = [
+    "flax==0.12.0",
+    "jax>=0.8.0,<0.9",
+    "optax>=0.2",
+    "pytest>=8",
+    "torch>=2.7",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/optimal_transport_dropout"]

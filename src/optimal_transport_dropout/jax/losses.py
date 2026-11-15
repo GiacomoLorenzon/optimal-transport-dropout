@@ -1,4 +1,4 @@
-"""Predictive and regularized objectives for transported dropout."""
+"""Predictive and regularized objectives for the JAX backend."""
 
 from typing import TypedDict
 

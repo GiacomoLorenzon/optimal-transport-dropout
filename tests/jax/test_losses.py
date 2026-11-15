@@ -2,7 +2,7 @@ import jax
 import jax.numpy as jnp
 from flax import nnx
 
-import optimal_transport_dropout as otd
+import optimal_transport_dropout.jax as otd
 
 
 def test_energy_score_prefers_exact_predictions():
