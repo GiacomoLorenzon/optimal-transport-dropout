@@ -1,4 +1,7 @@
-# Optimal Transport Dropout
+<h1>
+  <img src="docs/assets/icon.png" alt="Optimal Transport Dropout logo" height="72" align="center">
+  Optimal Transport Dropout
+</h1>
 
 Optimal Transport Dropout (OTD) learns a transport flow over relaxed dropout
 masks. It provides native, independent backends for
@@ -11,6 +14,9 @@ and one self-contained bimodal regression example.
 
 The code refers to the paper *Optimal Transport Dropout
 for Structured Predictive Uncertainty*.
+
+For the model formulation, mathematical details, and complete API reference,
+see the [technical documentation](docs/index.md).
 
 ## Installation
 
