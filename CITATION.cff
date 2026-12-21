@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use OTD in your research, please cite the paper below."
+title: Optimal Transport Dropout
+authors:
+  - name: Optimal Transport Dropout contributors
+license: BSD-3-Clause
+repository-code: https://github.com/GiacomoLorenzon/optimal-transport-dropout
+preferred-citation:
+  type: conference-paper
+  license: CC-BY-4.0
+  title: Optimal Transport Dropout for Structured Predictive Uncertainty
+  authors:
+    - family-names: Lorenzon
+      given-names: Giacomo
+    - family-names: Regazzoni
+      given-names: Francesco
+  collection-title: International Conference on Learning Representations
+  year: 2027
+  url: https://openreview.net/forum?id=ihJ6kbn2DV

@@ -12,8 +12,10 @@ training loop.
 This research release contains the OTD mechanism, its loss functions,
 and one self-contained bimodal regression example.
 
-The code refers to the paper *Optimal Transport Dropout
-for Structured Predictive Uncertainty*.
+**Accepted at ICLR 2027** · [OpenReview](https://openreview.net/forum?id=ihJ6kbn2DV) · [PDF](https://openreview.net/pdf?id=ihJ6kbn2DV) · [arXiv](https://arxiv.org/abs/2609.33377) · [Citation](#citation)
+
+*Optimal Transport Dropout for Structured Predictive Uncertainty*<br>
+Giacomo Lorenzon and Francesco Regazzoni
 
 For the model formulation, mathematical details, and complete API reference,
 see the [technical documentation](docs/index.md).
@@ -214,5 +216,22 @@ python examples/bimodal.py --plot
 
 ## Citation
 
-Citation information is omitted during anonymous review and will be added after
-the review process.
+If you use OTD in your research, please cite the paper.
+
+```bibtex
+@inproceedings{lorenzon2027optimal,
+  title     = {Optimal Transport Dropout for Structured Predictive Uncertainty},
+  author    = {Lorenzon, Giacomo and Regazzoni, Francesco},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=ihJ6kbn2DV}
+}
+```
+
+## License
+
+The code is released under the [BSD 3-Clause License](LICENSE).
+
+The [paper](https://openreview.net/forum?id=ihJ6kbn2DV) by Giacomo Lorenzon and
+Francesco Regazzoni is licensed under
+[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).

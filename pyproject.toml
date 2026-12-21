@@ -1,15 +1,20 @@
 [build-system]
-requires = ["hatchling>=1.26"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "optimal-transport-dropout"
 version = "0.1.0"
-description = "Transported dropout for structured predictive uncertainty in JAX"
+description = "Transported dropout for structured predictive uncertainty in JAX and PyTorch"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 dependencies = []
+
+[project.urls]
+Paper = "https://openreview.net/forum?id=ihJ6kbn2DV"
+Repository = "https://github.com/GiacomoLorenzon/optimal-transport-dropout"
 
 [project.optional-dependencies]
 jax = [

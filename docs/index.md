@@ -1,8 +1,7 @@
 # Optimal Transport Dropout: model, mathematics, and API
 
 This document describes `optimal-transport-dropout` from mathematical and
-implementation perspectives. Its notation follows the paper *Optimal Transport Dropout
-for Structured Predictive Uncertainty*.
+implementation perspectives. Its notation follows the paper [Optimal Transport Dropout for Structured Predictive Uncertainty](https://openreview.net/forum?id=ihJ6kbn2DV).
 
 ## 1. Model overview
 
